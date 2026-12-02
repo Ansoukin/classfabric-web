@@ -9,6 +9,7 @@ from ui import *
 OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://cf.ansoukin.top'
 GH = 'https://github.com/Ansoukin/ClassFabric'
+GITEE = 'https://gitee.com/ansoukin/ClassFabric'
 REL = GH + '/releases/latest'
 
 GHSVG = '<svg class="ghi" viewBox="0 0 16 16" fill="currentColor" stroke="none"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>'
@@ -78,7 +79,7 @@ def _fin(h, m, path='/'):
 
 def jsonld(path, title, desc):
     import json
-    org = {"@type": "Organization", "@id": SITE + "/#org", "name": "ClassFabric", "url": SITE + "/", "logo": {"@type": "ImageObject", "url": SITE + "/assets/img/icon-192.png", "width": 192, "height": 192}, "sameAs": [GH]}
+    org = {"@type": "Organization", "@id": SITE + "/#org", "name": "ClassFabric", "url": SITE + "/", "logo": {"@type": "ImageObject", "url": SITE + "/assets/img/icon-192.png", "width": 192, "height": 192}, "sameAs": [GH, GITEE]}
     web = {"@type": "WebSite", "@id": SITE + "/#website", "url": SITE + "/", "name": "ClassFabric", "alternateName": ["ClassFabric 官网", "ClassIsland 个人修改版"], "inLanguage": "zh-CN", "publisher": {"@id": SITE + "/#org"}}
     app = {"@type": "SoftwareApplication", "@id": SITE + "/#app", "name": "ClassFabric", "alternateName": "ClassIsland 个人修改版", "applicationCategory": "EducationalApplication", "operatingSystem": "Windows 10, Windows 11",
            "description": "ClassIsland 的个人修改版班级大屏课表，紧跟上游更新，原有课表、插件与主题可直接沿用。", "url": SITE + "/", "downloadUrl": SITE + "/download.html", "installUrl": SITE + "/download.html",
@@ -99,8 +100,8 @@ def jsonld(path, title, desc):
     return '<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@graph": g}, ensure_ascii=False, separators=(',', ':')) + '</script>\n'
 
 JS_REDIR_D = ('<script>(function(){try{var u=navigator.userAgent,s=location.search,k="cf_view";if(/[?&]view=pc\\b/.test(s))localStorage.setItem(k,"pc");else if(/[?&]view=m\\b/.test(s))localStorage.setItem(k,"m");'
-              'var v=localStorage.getItem(k),ph=/iPhone|iPod|Android.+Mobile|Windows Phone|IEMobile|BlackBerry|Opera Mini|Mobile.+Firefox/i.test(u);'
-              'if(v==="m"||(ph&&v!=="pc")){var p=location.pathname;location.replace((p==="/"||p==="/index.html"?"/m/":"/m"+p)+location.hash)}}catch(e){}})()</script>\n')
+              'var v=localStorage.getItem(k),ph=/iPhone|iPod|Android.+Mobile|Windows Phone|IEMobile|BlackBerry|Opera Mini|Mobile.+Firefox/i.test(u)&&!/bot|spider|crawl|slurp|google|bing|baidu|sogou|yandex|360spider|bytespider/i.test(u);'
+              'if(!/bot|spider|crawl|slurp|google|bing|baidu|sogou|yandex/i.test(u)&&(v==="m"||(ph&&v!=="pc"))){var p=location.pathname;location.replace((p==="/"||p==="/index.html"?"/m/":"/m"+p)+location.hash)}}catch(e){}})()</script>\n')
 
 def wp_early(flags):
     js = open(os.path.join(OUT, 'assets/js/wp.js'), encoding='utf-8').read()
@@ -143,8 +144,8 @@ def navbar(cur, secs=None):
 
 import hashlib, datetime
 
-SITE_VER = '1.0.9'
-RELEASE_DATE = '2026-11-21'
+SITE_VER = '1.1.0'
+RELEASE_DATE = '2026-12-02'
 
 def build_id():
     h = hashlib.sha1()
@@ -482,7 +483,7 @@ def expect(name, html):
 for name, fn in (('index.html', home), ('download.html', download), ('about.html', about), ('404.html', notfound)):
     open(os.path.join(OUT, name), 'w', encoding='utf-8').write(expect(name, vers(levels(fn()))))
 open(os.path.join(OUT, 'robots.txt'), 'w').write('User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n' % SITE)
-open(os.path.join(OUT, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join('<url><loc>%s%s</loc><lastmod>%s</lastmod></url>\n' % (SITE, p, datetime.date.today().isoformat()) for p in ('/', '/download.html', '/about.html')) + '</urlset>\n')
+open(os.path.join(OUT, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join('<url><loc>%s%s</loc><lastmod>%s</lastmod></url>\n' % (SITE, p, RELEASE_DATE) for p in ('/', '/download.html', '/about.html')) + '</urlset>\n')
 os.makedirs(os.path.join(OUT, 'm'), exist_ok=True)
 open(os.path.join(OUT, 'm', 'index.html'), 'w', encoding='utf-8').write(expect('index.html', vers(levels(home(True)))))
 print('ok')

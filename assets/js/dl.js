@@ -21,9 +21,10 @@
   var OSN = { windows: 'Windows', android: 'Android', ios: 'iPhone / iPad', macos: 'macOS', linux: 'Linux', chromeos: 'ChromeOS', other: '当前系统' };
   var ARCHN = { x64: 'x64', x86: 'x86（32 位）', arm64: 'ARM64', arm: 'ARM（32 位）' };
   var ARCHS = ['x64', 'arm64', 'x86', 'arm'];
-  var rels = null, chan = 'stable', arch = P.arch;
+  var rels = null, chan = 'stable', arch = P.arch, onGitee = false;
+  var GITEE = 'ansoukin/ClassFabric';
 
-  function fmt(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB'; }
+  function fmt(n) { if (!n) return ''; return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB'; }
   function pick() { if (!rels) return null; for (var i = 0; i < rels.length; i++) { var r = rels[i]; if (!r.draft && (chan === 'pre' ? r.prerelease : !r.prerelease)) return r; } return null; }
 
   var ICON = {
@@ -152,7 +153,7 @@
     var chev = '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
     box.innerHTML = list.length ? list.map(function (r, i) {
       return '<li class="dl-in" style="--i:' + i + '"><a class="dl-row" href="' + r.html_url + '" rel="noopener"><b>' + (r.name || r.tag_name) + '</b>' + (r.prerelease ? '<span class="dl-pre">预览版</span>' : '') + '<span class="dl-hd">' + (r.published_at || '').slice(0, 10) + '</span>' + chev + '</a></li>';
-    }).join('') + '<li class="dl-in" style="--i:' + list.length + '"><a class="dl-row dl-more" href="https://github.com/' + REPO + '/releases" rel="noopener">在 GitHub 查看全部版本' + chev + '</a></li>' : '<li class="dl-none">暂无历史版本。</li>';
+    }).join('') + '<li class="dl-in" style="--i:' + list.length + '"><a class="dl-row dl-more" href="https://' + (onGitee ? 'gitee.com/' + GITEE : 'github.com/' + REPO) + '/releases" rel="noopener">查看全部版本' + chev + '</a></li>' : '<li class="dl-none">暂无历史版本。</li>';
   }
 
   $$('[data-chan]').forEach(function (b) {
@@ -163,17 +164,62 @@
 
   cfBar($('#chan'), 'dl-ind');
 
-  function go(r) { rels = r; render(); }
+  /* 中国大陆用户：时区为中国时区，并且（首选语言为简体中文，或 GitHub 接口明显更慢/不可达）。
+     Gitee 上的最新版本与 GitHub 一致时，下载直链换成 Gitee 的同名文件；任何一步失败都静默保持 GitHub。 */
+  var ghMs = 0;
+  function mainland() {
+    var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { }
+    var l0 = String((navigator.languages && navigator.languages[0]) || navigator.language || '');
+    var tzCN = /^(Asia\/(Shanghai|Chongqing|Harbin|Urumqi|Kashgar)|PRC)$/.test(tz) || (!tz && new Date().getTimezoneOffset() === -480 && /^zh/i.test(l0));
+    var zhCN = /^zh(-CN|-Hans(-CN)?)?$/i.test(l0);
+    return tzCN && (zhCN || ghMs > 2500);
+  }
+  function tagOf(r) { return String(r.tag_name || '').replace(/^v/i, ''); }
+  function giteeRels(cb) {
+    var c = null; try { c = JSON.parse(localStorage.getItem('cf_gt') || 'null'); } catch (e) { }
+    if (c && Date.now() - c.t < 36e5) { cb(c.r); return; }
+    fetch('https://gitee.com/api/v5/repos/' + GITEE + '/releases?page=1&per_page=20&direction=desc').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (r) { if (!Array.isArray(r)) throw 0; try { localStorage.setItem('cf_gt', JSON.stringify({ t: Date.now(), r: r })); } catch (e) { } cb(r); })
+      .catch(function () { cb(null); });
+  }
+  function useGitee() {
+    if (onGitee || !rels || !mainland()) return;
+    giteeRels(function (g) {
+      if (!g || !g.length || onGitee || !rels) return;
+      var gn = null, i; for (i = 0; i < rels.length; i++) if (!rels[i].draft) { gn = rels[i]; break; }
+      if (!gn || tagOf(g[0]) !== tagOf(gn)) return;
+      var byTag = {}; g.forEach(function (x) { byTag[tagOf(x)] = x; });
+      var n = 0;
+      rels.forEach(function (r) {
+        var x = byTag[tagOf(r)]; if (!x || !x.assets) return;
+        (r.assets || []).forEach(function (a) {
+          x.assets.forEach(function (b) { if (b.name === a.name && b.browser_download_url && (!b.size || b.size === a.size)) { a.browser_download_url = b.browser_download_url; n++; } });
+        });
+        r.html_url = 'https://gitee.com/' + GITEE + '/releases/tag/' + encodeURIComponent(x.tag_name);
+      });
+      if (n) { onGitee = true; render(); fillHist(); }
+    });
+  }
+
+  function go(r) { rels = r; render(); useGitee(); }
   function load() {
     var cache = null; try { cache = JSON.parse(localStorage.getItem('cf_rels') || 'null'); } catch (e) { }
     if (cache && Date.now() - cache.t < 36e5) { go(cache.r); return; }
+    var t0 = Date.now();
     fetch('https://api.github.com/repos/' + REPO + '/releases?per_page=20').then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .then(function (r) { go(r); try { localStorage.setItem('cf_rels', JSON.stringify({ t: Date.now(), r: r })); } catch (e) { } })
+      .then(function (r) { ghMs = Date.now() - t0; go(r); try { localStorage.setItem('cf_rels', JSON.stringify({ t: Date.now(), r: r })); } catch (e) { } })
       .catch(function () {
+        ghMs = 1e5;
+        if (mainland()) giteeRels(function (g) {
+          if (g && g.length) { onGitee = true; go(g.filter(function (x) { return !x.draft; }).map(function (x) { return { tag_name: x.tag_name, name: x.name || x.tag_name, prerelease: !!x.prerelease, draft: false, published_at: x.created_at || x.published_at, body: x.body, html_url: 'https://gitee.com/' + GITEE + '/releases/tag/' + encodeURIComponent(x.tag_name), assets: (x.assets || []).filter(function (a) { return a.name && a.browser_download_url; }).map(function (a) { return { name: a.name, size: a.size || 0, browser_download_url: a.browser_download_url }; }) }; })); }
+          else fail();
+        }); else fail();
+      });
+    function fail() {
         $$('[data-ver]').forEach(function (e) { e.textContent = '见 GitHub'; e.classList.remove('dl-sk', 'sk'); });
         var box = $('#assets'); if (box) box.innerHTML = '<div class="dl-none">暂时无法读取版本信息，请前往 <a href="https://github.com/' + REPO + '/releases" rel="noopener">GitHub Releases</a> 下载。</div>';
         var hs = $('#hist'); if (hs) hs.innerHTML = '<li class="dl-none">暂时无法读取。</li>';
-      });
+    }
   }
 
   var uad = navigator.userAgentData;

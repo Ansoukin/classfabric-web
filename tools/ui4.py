@@ -13,7 +13,7 @@ def _isl_idle():
 
 
 def _step(i, n, tag, title, body, extra=''):
-    return ('<div class="n5-tx" style="--r:%d"><div class="n5-no"><b>%02d</b><i></i><span>%02d</span></div><h3>%s</h3>%s%s</div>' % (i + 1, i + 1, n, title, body, extra))
+    return ('<div class="n5-tx" style="--r:%d"><h3>%s</h3>%s%s</div>' % (i + 1, title, body, extra))
 
 
 def _subs(items):

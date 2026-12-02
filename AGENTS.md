@@ -62,3 +62,9 @@
 - Taste Skill（Leonxlnx/taste-skill，skill 名 `design-taste-frontend`，v2.5.x）：设计"字典"，改版式/动效/文案前先读相关章节。检查：`ls ~/.agents/skills/design-taste-frontend/SKILL.md`；缺失时 `git clone --depth 1 --filter=blob:none --sparse https://github.com/Leonxlnx/taste-skill /tmp/ts && git -C /tmp/ts sparse-checkout set skills/taste-skill && mkdir -p ~/.agents/skills && cp -r /tmp/ts/skills/taste-skill ~/.agents/skills/design-taste-frontend && ln -s ~/.agents/skills/design-taste-frontend ~/.claude/skills/design-taste-frontend`（需 Node 22+ 与 Chromium）。
 - Modern Web Guidance：`npx -y modern-web-guidance@latest search "<需求>"` → `retrieve "<id>"`；最终回复末尾列 `### Modern Web Guidance`。
 - 两者都不能压过本文件第 3 节：任何设计都不得偏离 Fluent Design 与既定 token。
+
+## SEO 与下载源（V1.1.0）
+- 爬虫（UA 含 bot/spider/crawl/google/bing/baidu 等）不得被 JS 重定向到 `/m/`：`/m/` 的 canonical 指回 `/`，对爬虫重定向会让两个地址互相矛盾（曾是 Google「已抓取但未编入索引」的原因之一）。
+- sitemap 的 `lastmod` 取 `RELEASE_DATE`，不要用构建当天；站点有实质改动时再更新版本与日期。
+- 下载页中国大陆识别在 `dl.js`：时区为中国时区且（首选语言为简体中文，或 GitHub 接口响应 >2.5 秒/失败）；Gitee 最新 tag 与 GitHub 一致、且同名文件（有 size 时 size 一致）才切换下载直链；任何失败静默保持 GitHub。页面上不加任何说明文字。测试：`tools/t_gitee.py`。
+- 首页功能区不再显示「01 — 05」序号。
